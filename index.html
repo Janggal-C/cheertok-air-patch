@@ -20,7 +20,7 @@
   label.opt { display:flex; gap:10px; padding:10px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; cursor:pointer; }
   label.opt:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
   label.opt input { margin-top:4px; accent-color:var(--accent); }
-  .opt b { display:block; }
+  .opt > span > b { display:block; }
   .opt small { color:var(--muted); }
   button { appearance:none; border:0; border-radius:10px; padding:12px 16px; font:inherit; font-weight:600; background:var(--accent); color:var(--accent-ink); width:100%; cursor:pointer; }
   button:disabled { opacity:.4; cursor:not-allowed; }
@@ -28,7 +28,7 @@
   .chrome { background:#fde8e7; color:#c4140b; border:2px solid #e0362c; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:18px; font-weight:800; line-height:1.4; }
   .chrome span { display:block; font-size:14px; font-weight:600; margin-top:4px; }
   @media (prefers-color-scheme: dark) { .chrome { background:#3a1715; color:#ff6b61; border-color:#ff6b61; } }
-  .tag { font-style:normal; font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--accent); color:var(--accent-ink); vertical-align:2px; margin-left:4px; }
+  .tag { white-space:nowrap; font-style:normal; font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--accent); color:var(--accent-ink); vertical-align:2px; margin-left:4px; }
   .tag.add { background:#7a52d6; }
   ul.feat { margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--muted); }
   ul.feat li { margin-bottom:3px; } ul.feat b { color:var(--ink); }
@@ -63,15 +63,11 @@
       <span><b>뒤로가기/홈 수정 <em class="tag">기본</em></b><small>안드로이드 17 갤럭시에서 뒤로가기가 왼쪽 클릭, 홈이 오른쪽 클릭으로 작동하는 문제를 고쳐요. 나머지는 원래 그대로예요.</small></span></label>
     <label class="opt"><input type="radio" name="fw" value="pointer_lock">
       <span><b>뒤로가기/홈 수정 + 포인터 고정 <em class="tag add">추가 기능</em></b>
-      <small>위 수정에 <b>카메라 키 포인터 고정</b> 기능을 더해요.</small>
+      <small>카메라 키 한 번 = 포인터 고정 / 한 번 더 = 해제</small>
       <ul class="feat">
-        <li><b>카메라 키를 한 번</b> 누르면 포인터가 지금 위치에 <b>고정</b>돼요. 한 번 더 누르면 풀려요.</li>
-        <li>고정 중에는 패드를 문질러도 포인터가 <b>움직이지 않고</b>, 패드를 <b>톡 치면</b> 포인터가 있는 자리가 클릭돼요.</li>
-        <li>활용: 소설·웹툰 앱에서 포인터를 화면 오른쪽(다음 페이지 영역)에 두고 고정 → 패드 아무 데나 톡톡 쳐서 페이지 넘기기. 포인터가 이리저리 돌아다니지 않아요.</li>
-        <li>스크롤은 고정 중에도 그대로 돼요.</li>
-        <li>누른 뒤 약 0.5초 후에 켜지고 꺼져요(두 번·세 번 누르기를 구분하느라). LED 표시는 없으니 패드를 살짝 문질러서 확인하세요.</li>
-        <li>카메라 키 <b>한 번 누르기</b>의 원래 기능(카메라 셔터)은 이 기능으로 바뀌어요. 두 번·세 번·길게 누르기는 원래대로예요.</li>
-        <li>전원을 켜면 항상 고정이 풀린 상태로 시작해요.</li>
+        <li>고정 중엔 패드를 문질러도 포인터가 안 움직이고, <b>톡 치면 그 자리가 클릭</b>돼요.</li>
+        <li>소설·웹툰 넘길 때 포인터를 다음 페이지 쪽에 두고 쓰기 좋아요.</li>
+        <li>카메라 키 한 번 누르기의 셔터 기능은 이걸로 바뀌어요.</li>
       </ul></span></label>
     <label class="opt"><input type="radio" name="fw" value="original">
       <span><b>원본 복구</b><small>제조사 원래 펌웨어로 되돌려요.</small></span></label>
