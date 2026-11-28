@@ -152,8 +152,12 @@ $('btnConnect').addEventListener('click', async () => {
     device.addEventListener('gattserverdisconnected', () => { log('연결 끊김'); otaChar = null; refresh(); });
     status('연결 중…'); log('연결: ' + device.name);
     const server = await device.gatt.connect();
-    const ota = await server.getPrimaryService(OTA_SERVICE);
-    otaChar = await ota.getCharacteristic(OTA_CHAR);
+    let ota;
+    try { ota = await server.getPrimaryService(OTA_SERVICE); }
+    catch (e) { throw new Error('이 기기에는 Telink OTA 서비스(…0d1912)가 없어요. 업로드할 수 없는 기기예요.'); }
+    try { otaChar = await ota.getCharacteristic(OTA_CHAR); }
+    catch (e) { throw new Error('OTA 특성(…0d2b12)을 찾지 못했어요. 업로드할 수 없는 기기예요.'); }
+    log('OTA 서비스 확인: ' + OTA_SERVICE);
     let extra = '';
     try {
       const dis = await server.getPrimaryService(DIS_SERVICE);
@@ -165,7 +169,8 @@ $('btnConnect').addEventListener('click', async () => {
     status('연결됐어요. 동의에 체크하고 업로드하세요.');
   } catch (e) {
     otaChar = null;
-    status(e.name === 'NotFoundError' ? '기기 선택이 취소됐어요.' : '연결 실패: ' + e.message, 'err'); log(String(e));
+    status(e.name === 'NotFoundError' && /cancel/i.test(e.message) ? '기기 선택이 취소됐어요.' : '연결 실패: ' + e.message, 'err'); log(String(e));
+    if (device && device.gatt.connected) device.gatt.disconnect();
   }
   refresh();
 });
