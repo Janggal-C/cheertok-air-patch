@@ -25,6 +25,13 @@
   button { appearance:none; border:0; border-radius:10px; padding:12px 16px; font:inherit; font-weight:600; background:var(--accent); color:var(--accent-ink); width:100%; cursor:pointer; }
   button:disabled { opacity:.4; cursor:not-allowed; }
   button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .chrome { background:#fde8e7; color:#c4140b; border:2px solid #e0362c; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:18px; font-weight:800; line-height:1.4; }
+  .chrome span { display:block; font-size:14px; font-weight:600; margin-top:4px; }
+  @media (prefers-color-scheme: dark) { .chrome { background:#3a1715; color:#ff6b61; border-color:#ff6b61; } }
+  .tag { font-style:normal; font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--accent); color:var(--accent-ink); vertical-align:2px; margin-left:4px; }
+  .tag.add { background:#7a52d6; }
+  ul.feat { margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--muted); }
+  ul.feat li { margin-bottom:3px; } ul.feat b { color:var(--ink); }
   .warn { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
   .info { font-size:14px; color:var(--muted); margin:10px 0 0; }
   .info b { color:var(--ink); font-weight:600; }
@@ -45,16 +52,29 @@
   <h1>CheerTok Air 패치</h1>
   <p class="sub">치어톡 에어(CHP03) 비공식 펌웨어 패치 · 크롬에서 블루투스로 바로 업로드</p>
 
-  <div class="warn" id="noBt" hidden>이 브라우저는 Web Bluetooth를 지원하지 않아요. 안드로이드/PC의 <b>Chrome</b>에서 열어주세요. (삼성 인터넷, iOS 사파리는 안 돼요)</div>
+  <div class="chrome">⚠️ 반드시 <u>Chrome(크롬)</u>으로 접속하세요!<br>
+    <span>블루투스 연결은 크롬에서만 돼요. 삼성 인터넷·네이버 앱·카카오톡 내장 브라우저·iOS(아이폰/아이패드)에서는 작동하지 않아요.</span></div>
+  <div class="chrome" id="noBt" hidden>❌ 지금 브라우저는 블루투스 연결을 지원하지 않아요.<br>
+    <span>주소를 복사해서 <b>Chrome</b> 앱에서 열어주세요.</span></div>
 
   <section>
     <h2><span class="num">1</span>펌웨어 선택</h2>
-    <label class="opt"><input type="radio" name="fw" value="pointer_lock" checked>
-      <span><b>뒤로가기/홈 수정 + 포인터 고정</b><small>카메라 키 한 번으로 포인터 고정 켜기/끄기. 고정 중엔 패드를 톡 치면 그 자리 클릭 (소설·웹툰 넘기기용)</small></span></label>
-    <label class="opt"><input type="radio" name="fw" value="back_home_fix">
-      <span><b>뒤로가기/홈만 수정</b><small>안드로이드 17 갤럭시에서 뒤로가기=왼쪽 클릭, 홈=오른쪽 클릭으로 바뀐 문제만 고침</small></span></label>
+    <label class="opt"><input type="radio" name="fw" value="back_home_fix" checked>
+      <span><b>뒤로가기/홈 수정 <em class="tag">기본</em></b><small>안드로이드 17 갤럭시에서 뒤로가기가 왼쪽 클릭, 홈이 오른쪽 클릭으로 작동하는 문제를 고쳐요. 나머지는 원래 그대로예요.</small></span></label>
+    <label class="opt"><input type="radio" name="fw" value="pointer_lock">
+      <span><b>뒤로가기/홈 수정 + 포인터 고정 <em class="tag add">추가 기능</em></b>
+      <small>위 수정에 <b>카메라 키 포인터 고정</b> 기능을 더해요.</small>
+      <ul class="feat">
+        <li><b>카메라 키를 한 번</b> 누르면 포인터가 지금 위치에 <b>고정</b>돼요. 한 번 더 누르면 풀려요.</li>
+        <li>고정 중에는 패드를 문질러도 포인터가 <b>움직이지 않고</b>, 패드를 <b>톡 치면</b> 포인터가 있는 자리가 클릭돼요.</li>
+        <li>활용: 소설·웹툰 앱에서 포인터를 화면 오른쪽(다음 페이지 영역)에 두고 고정 → 패드 아무 데나 톡톡 쳐서 페이지 넘기기. 포인터가 이리저리 돌아다니지 않아요.</li>
+        <li>스크롤은 고정 중에도 그대로 돼요.</li>
+        <li>누른 뒤 약 0.5초 후에 켜지고 꺼져요(두 번·세 번 누르기를 구분하느라). LED 표시는 없으니 패드를 살짝 문질러서 확인하세요.</li>
+        <li>카메라 키 <b>한 번 누르기</b>의 원래 기능(카메라 셔터)은 이 기능으로 바뀌어요. 두 번·세 번·길게 누르기는 원래대로예요.</li>
+        <li>전원을 켜면 항상 고정이 풀린 상태로 시작해요.</li>
+      </ul></span></label>
     <label class="opt"><input type="radio" name="fw" value="original">
-      <span><b>원본 복구</b><small>제조사 원래 펌웨어로 되돌리기</small></span></label>
+      <span><b>원본 복구</b><small>제조사 원래 펌웨어로 되돌려요.</small></span></label>
   </section>
 
   <section>
@@ -115,7 +135,8 @@ $('btnConnect').addEventListener('click', async () => {
     otaChar = null; refresh(); $('devInfo').textContent = '';
     status('기기를 고르세요…');
     device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'CheerTok' }],
+      // original name, patched name, and Android-special mode name
+      filters: [{ name: 'CheerTok Air' }, { name: 'CheerTok Mod' }, { name: 'CheerTok Special' }],
       optionalServices: [OTA_SERVICE, DIS_SERVICE],
     });
     device.addEventListener('gattserverdisconnected', () => { log('연결 끊김'); otaChar = null; refresh(); });
