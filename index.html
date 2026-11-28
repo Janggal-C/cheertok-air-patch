@@ -37,6 +37,18 @@
   .info b { color:var(--ink); font-weight:600; }
   .check { display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:12px 0; }
   .check input { margin-top:3px; accent-color:var(--accent); }
+  ul.checks { list-style:none; margin:12px 0 0; padding:0; font-size:14px; }
+  ul.checks li { display:flex; gap:8px; align-items:baseline; padding:3px 0; }
+  ul.checks li .ic { width:1.2em; flex:none; text-align:center; }
+  ul.checks li code { font:12px ui-monospace, Menlo, Consolas, monospace; color:var(--muted); word-break:break-all; }
+  ul.checks li.run .ic::after { content:'◌'; display:inline-block; animation:spin 0.8s linear infinite; }
+  ul.checks li.ok .ic::after { content:'✅'; } ul.checks li.bad .ic::after { content:'❌'; }
+  ul.checks li.ok { color:var(--ok); } ul.checks li.bad { color:var(--err); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .counter { display:flex; align-items:baseline; justify-content:center; gap:6px; margin:16px 0 0; font:700 34px/1 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  .counter .slash { color:var(--muted); font-weight:400; }
+  .counter #cntAll { color:var(--muted); }
+  .counter small { font-size:14px; color:var(--accent); margin-left:8px; }
   progress { width:100%; height:10px; margin:12px 0 4px; accent-color:var(--accent); }
   #status { font-weight:600; min-height:1.5em; }
   #status.ok { color:var(--ok); } #status.err { color:var(--err); }
@@ -79,6 +91,7 @@
       ② 폰 설정 → 블루투스에서 치어톡 <u>연결 해제</u>!
       <span>삭제(등록 해제)는 하지 마세요. 연결된 상태면 목록에 안 나와요.</span></div>
     <button id="btnConnect">치어톡 찾기</button>
+    <ul class="checks" id="checks"></ul>
     <p class="info" id="devInfo"></p>
   </section>
 
@@ -86,6 +99,7 @@
     <h2><span class="num">3</span>업로드</h2>
     <label class="check"><input type="checkbox" id="agree"> <span>비공식 개조이며, 업로드 중 끊기거나 다른 기기에 쓰면 고장날 수 있다는 것을 이해했어요. (치어톡 <b>에어 CHP03</b> 전용)</span></label>
     <button id="btnFlash" disabled>업로드 시작</button>
+    <div class="counter" id="counter" hidden><span id="cntNow">0000</span><span class="slash">/</span><span id="cntAll">0000</span><small id="cntPct">0%</small></div>
     <progress id="prog" max="100" value="0" hidden></progress>
     <div id="status"></div>
     <ol id="after" hidden>
@@ -116,6 +130,17 @@ const $ = id => document.getElementById(id);
 let device = null, otaChar = null, busy = false;
 
 const LOG_MAX = 400;
+function check(text, detail) {
+  const li = document.createElement('li'); li.className = 'run';
+  li.innerHTML = '<span class="ic"></span><span><span class="t"></span>' + (detail ? '<br><code></code>' : '') + '</span>';
+  li.querySelector('.t').textContent = text; if (detail) li.querySelector('code').textContent = detail;
+  $('checks').appendChild(li);
+  return {
+    ok(t) { li.className = 'ok'; if (t) li.querySelector('.t').textContent = t; },
+    bad(t) { li.className = 'bad'; if (t) li.querySelector('.t').textContent = t; },
+  };
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
 function log(msg, quiet) {
   const el = $('log'), line = document.createElement('div');
   line.textContent = quiet ? msg : `${new Date().toLocaleTimeString()}  ${msg}`;
@@ -138,7 +163,7 @@ async function readText(service, uuid) {
 $('btnConnect').addEventListener('click', async () => {
   try {
     if (device && device.gatt.connected) device.gatt.disconnect();
-    otaChar = null; refresh(); $('devInfo').textContent = '';
+    otaChar = null; refresh(); $('devInfo').textContent = ''; $('checks').textContent = '';
     status('기기를 고르세요…');
     device = await navigator.bluetooth.requestDevice({
       // prefix match: the advertised name can carry trailing bytes, so exact-name filters miss it
@@ -146,26 +171,37 @@ $('btnConnect').addEventListener('click', async () => {
       optionalServices: [OTA_SERVICE, DIS_SERVICE],
     });
     const nm = (device.name || '').trim();
+    let c = check('기기 이름 확인 중…', nm); await pause(250);
     if (/air\s*2|plus|pro/i.test(nm) || !/^CheerTok\s*(Air|Mod|Special)/i.test(nm)) {
-      status(`"${nm}"은(는) 지원하지 않는 기기예요. CheerTok Air(CHP03) 전용이에요.`, 'err'); device = null; refresh(); return;
+      c.bad('지원하지 않는 기기 — CheerTok Air(CHP03) 전용');
+      status(`"${nm}"은(는) 지원하지 않는 기기예요.`, 'err'); device = null; refresh(); return;
     }
+    c.ok('기기 이름 확인 완료');
     device.addEventListener('gattserverdisconnected', () => { log('연결 끊김'); otaChar = null; refresh(); });
-    status('연결 중…'); log('연결: ' + device.name);
+    status('연결 중…'); log('연결: ' + nm);
+    c = check('블루투스 연결 중…');
     const server = await device.gatt.connect();
+    c.ok('블루투스 연결 완료');
+    c = check('서비스 UUID 검사 중…', OTA_SERVICE); await pause(250);
     let ota;
     try { ota = await server.getPrimaryService(OTA_SERVICE); }
-    catch (e) { throw new Error('이 기기에는 Telink OTA 서비스(…0d1912)가 없어요. 업로드할 수 없는 기기예요.'); }
+    catch (e) { c.bad('OTA 서비스 없음'); throw new Error('이 기기에는 Telink OTA 서비스가 없어요. 업로드할 수 없는 기기예요.'); }
+    c.ok('서비스 UUID 검사 완료');
+    c = check('업로드 통로(특성) 검사 중…', OTA_CHAR); await pause(250);
     try { otaChar = await ota.getCharacteristic(OTA_CHAR); }
-    catch (e) { throw new Error('OTA 특성(…0d2b12)을 찾지 못했어요. 업로드할 수 없는 기기예요.'); }
+    catch (e) { c.bad('OTA 특성 없음'); throw new Error('OTA 특성을 찾지 못했어요. 업로드할 수 없는 기기예요.'); }
+    c.ok('업로드 통로 검사 완료');
     log('OTA 서비스 확인: ' + OTA_SERVICE);
+    c = check('기기 정보 읽는 중…');
     let extra = '';
     try {
       const dis = await server.getPrimaryService(DIS_SERVICE);
       const model = await readText(dis, 0x2a24), fw = await readText(dis, 0x2a26), sw = await readText(dis, 0x2a28);
       extra = [model && `모델 ${model}`, fw && `펌웨어 ${fw}`, sw && `소프트웨어 ${sw}`].filter(Boolean).join(' · ');
     } catch (e) { /* optional */ }
-    $('devInfo').innerHTML = `<b>${device.name}</b> 연결됨` + (extra ? `<br>${extra}` : '');
-    if (device.name && /special/i.test(device.name)) $('devInfo').innerHTML += '<br>⚠️ Special 모드로 연결됐어요. 일반 모드에서 테스트된 패치예요.';
+    c.ok(extra ? '기기 정보: ' + extra : '기기 정보 확인 완료');
+    $('devInfo').innerHTML = `<b>${nm}</b> 준비 완료`;
+    if (/special/i.test(nm)) $('devInfo').innerHTML += '<br>⚠️ Special 모드로 연결됐어요. 일반 모드에서 테스트된 패치예요.';
     status('연결됐어요. 동의에 체크하고 업로드하세요.');
   } catch (e) {
     otaChar = null;
@@ -212,6 +248,8 @@ async function flash(fw) {
   const padded = new Uint8Array(Math.ceil(fw.length / 16) * 16).fill(0xFF); padded.set(fw);
   const blocks = padded.length / 16;
   log(`파일 ${fw.length} bytes, 블록 ${blocks}`);
+  const W = String(blocks).length;
+  $('cntAll').textContent = blocks; $('cntNow').textContent = '0'.padStart(W, '0'); $('cntPct').textContent = '0%'; $('counter').hidden = false;
   await sleep(500);
   await send(new Uint8Array([0x00, 0xFF]));
   await send(new Uint8Array([0x01, 0xFF]));
@@ -223,11 +261,11 @@ async function flash(fw) {
     pkt.set(padded.subarray(i * 16, i * 16 + 16), 2);
     const c = crc16modbus(pkt.subarray(0, 18)); pkt[18] = c & 0xFF; pkt[19] = c >> 8;
     await send(pkt);
-    log(`블록 ${String(i + 1).padStart(String(blocks).length, '0')}/${blocks}  0x${(i * 16).toString(16).padStart(5, '0')}  ✓`, true);
+    $('cntNow').textContent = String(i + 1).padStart(W, '0');
     if ((i + 1) % 8 === 0) await otaChar.readValue();      // flow control
     if (i % 64 === 0 || i === blocks - 1) {
       const p = Math.floor((i + 1) / blocks * 100);
-      $('prog').value = p; status(`업로드 중… ${p}%`);
+      $('prog').value = p; $('cntPct').textContent = p + '%'; status('업로드 중… 화면을 끄지 마세요');
     }
   }
   const last = blocks - 1, inv = (~last) & 0xFFFF;
