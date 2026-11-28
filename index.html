@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CheerTok Air 패치</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#677084; --line:#e2e5ea; --accent:#2f6fec; --accent-ink:#fff; --warn:#b4530a; --warn-bg:#fff6e8; --ok:#1d7a46; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171c; --card:#1d2128; --ink:#e7eaf0; --muted:#9aa3b2; --line:#2c323c; --accent:#5b8ff9; --warn:#f0b35b; --warn-bg:#2b2416; --ok:#4cc483; --err:#ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:4px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; display:flex; gap:8px; align-items:center; }
+  .num { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-size:13px; flex:none; }
+  label.opt { display:flex; gap:10px; padding:10px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  label.opt input { margin-top:4px; accent-color:var(--accent); }
+  .opt b { display:block; }
+  .opt small { color:var(--muted); }
+  button { appearance:none; border:0; border-radius:10px; padding:12px 16px; font:inherit; font-weight:600; background:var(--accent); color:var(--accent-ink); width:100%; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .warn { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .info { font-size:14px; color:var(--muted); margin:10px 0 0; }
+  .info b { color:var(--ink); font-weight:600; }
+  .check { display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:12px 0; }
+  .check input { margin-top:3px; accent-color:var(--accent); }
+  progress { width:100%; height:10px; margin:12px 0 4px; accent-color:var(--accent); }
+  #status { font-weight:600; min-height:1.5em; }
+  #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+  ol { padding-left:20px; margin:6px 0 0; font-size:14px; }
+  details { font-size:13px; color:var(--muted); margin-top:10px; }
+  #log { white-space:pre-wrap; font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; max-height:200px; overflow:auto; margin:6px 0 0; }
+  footer { color:var(--muted); font-size:12px; text-align:center; margin-top:20px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>CheerTok Air 패치</h1>
+  <p class="sub">치어톡 에어(CHP03) 비공식 펌웨어 패치 · 크롬에서 블루투스로 바로 업로드</p>
+
+  <div class="warn" id="noBt" hidden>이 브라우저는 Web Bluetooth를 지원하지 않아요. 안드로이드/PC의 <b>Chrome</b>에서 열어주세요. (삼성 인터넷, iOS 사파리는 안 돼요)</div>
+
+  <section>
+    <h2><span class="num">1</span>펌웨어 선택</h2>
+    <label class="opt"><input type="radio" name="fw" value="pointer_lock" checked>
+      <span><b>뒤로가기/홈 수정 + 포인터 고정</b><small>카메라 키 한 번으로 포인터 고정 켜기/끄기. 고정 중엔 패드를 톡 치면 그 자리 클릭 (소설·웹툰 넘기기용)</small></span></label>
+    <label class="opt"><input type="radio" name="fw" value="back_home_fix">
+      <span><b>뒤로가기/홈만 수정</b><small>안드로이드 17 갤럭시에서 뒤로가기=왼쪽 클릭, 홈=오른쪽 클릭으로 바뀐 문제만 고침</small></span></label>
+    <label class="opt"><input type="radio" name="fw" value="original">
+      <span><b>원본 복구</b><small>제조사 원래 펌웨어로 되돌리기</small></span></label>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>치어톡 연결</h2>
+    <div class="warn">먼저 폰 <b>설정 → 블루투스</b>에서 치어톡을 <b>연결 해제</b>하세요 (삭제 말고). 연결된 상태면 목록에 안 나와요.</div>
+    <button id="btnConnect">치어톡 찾기</button>
+    <p class="info" id="devInfo"></p>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>업로드</h2>
+    <label class="check"><input type="checkbox" id="agree"> <span>비공식 개조이며, 업로드 중 끊기거나 다른 기기에 쓰면 고장날 수 있다는 것을 이해했어요. (치어톡 <b>에어 CHP03</b> 전용)</span></label>
+    <button id="btnFlash" disabled>업로드 시작</button>
+    <progress id="prog" max="100" value="0" hidden></progress>
+    <div id="status"></div>
+    <ol id="after" hidden>
+      <li>치어톡 <b>전원을 껐다 켜세요.</b></li>
+      <li>폰 블루투스에서 다시 연결하세요.</li>
+    </ol>
+    <details><summary>자세한 로그</summary><div id="log"></div></details>
+  </section>
+
+  <footer>
+    제조사(Cheerdots)와 무관한 개인 프로젝트 · <a href="https://github.com/Janggal-C/cheertok-air-patch">GitHub</a><br>
+    OTA 방식은 <a href="https://github.com/pvvx/ATC_MiThermometer">pvvx</a>의 TelinkOTA를 참고했어요.
+  </footer>
+</main>
+
+<script>
+'use strict';
+const OTA_SERVICE = '00010203-0405-0607-0809-0a0b0c0d1912';
+const OTA_CHAR    = '00010203-0405-0607-0809-0a0b0c0d2b12';
+const DIS_SERVICE = 0x180a;
+const FIRMWARE = {
+  pointer_lock:  { file: 'firmware/cheertok_air_pointer_lock.bin',  sha256: '32b7bf0fe2ee200f8068e337e636bfb15a0b089045da2dfb44b46333267799d4' },
+  back_home_fix: { file: 'firmware/cheertok_air_back_home_fix.bin', sha256: 'bafab36db245ad43b78b61f6fb45bb9fd8d54f2c30f6447a44cff043de133520' },
+  original:      { file: 'firmware/cheertok_air_original.bin',      sha256: '5c70a464a52abed18de71785b46e23d742dbd9fd376a8d82f20a1c998e59d6b3' },
+};
+
+const $ = id => document.getElementById(id);
+let device = null, otaChar = null, busy = false;
+
+function log(msg) { const t = new Date().toLocaleTimeString(); $('log').textContent += `${t}  ${msg}\n`; $('log').scrollTop = 1e9; console.log(msg); }
+function status(msg, cls = '') { $('status').textContent = msg; $('status').className = cls; }
+function refresh() { $('btnFlash').disabled = busy || !otaChar || !$('agree').checked; $('btnConnect').disabled = busy; }
+
+if (!navigator.bluetooth) { $('noBt').hidden = false; $('btnConnect').disabled = true; }
+$('agree').addEventListener('change', refresh);
+
+async function readText(service, uuid) {
+  try { const v = await (await service.getCharacteristic(uuid)).readValue(); return new TextDecoder().decode(v).replace(/\0+$/, ''); }
+  catch (e) { return null; }
+}
+
+$('btnConnect').addEventListener('click', async () => {
+  try {
+    if (device && device.gatt.connected) device.gatt.disconnect();
+    otaChar = null; refresh(); $('devInfo').textContent = '';
+    status('기기를 고르세요…');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'CheerTok' }],
+      optionalServices: [OTA_SERVICE, DIS_SERVICE],
+    });
+    device.addEventListener('gattserverdisconnected', () => { log('연결 끊김'); otaChar = null; refresh(); });
+    status('연결 중…'); log('연결: ' + device.name);
+    const server = await device.gatt.connect();
+    const ota = await server.getPrimaryService(OTA_SERVICE);
+    otaChar = await ota.getCharacteristic(OTA_CHAR);
+    let extra = '';
+    try {
+      const dis = await server.getPrimaryService(DIS_SERVICE);
+      const model = await readText(dis, 0x2a24), fw = await readText(dis, 0x2a26), sw = await readText(dis, 0x2a28);
+      extra = [model && `모델 ${model}`, fw && `펌웨어 ${fw}`, sw && `소프트웨어 ${sw}`].filter(Boolean).join(' · ');
+    } catch (e) { /* optional */ }
+    $('devInfo').innerHTML = `<b>${device.name}</b> 연결됨` + (extra ? `<br>${extra}` : '');
+    if (device.name && /special/i.test(device.name)) $('devInfo').innerHTML += '<br>⚠️ Special 모드로 연결됐어요. 일반 모드에서 테스트된 패치예요.';
+    status('연결됐어요. 동의에 체크하고 업로드하세요.');
+  } catch (e) {
+    otaChar = null;
+    status(e.name === 'NotFoundError' ? '기기 선택이 취소됐어요.' : '연결 실패: ' + e.message, 'err'); log(String(e));
+  }
+  refresh();
+});
+
+// ---- firmware checks ----
+function telinkCrc32(bytes) {             // CRC-32 (poly 0xEDB88320, init 0xFFFFFFFF, no final xor)
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) { c ^= bytes[i]; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); }
+  return c >>> 0;
+}
+async function sha256hex(buf) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  return Array.from(h, b => b.toString(16).padStart(2, '0')).join('');
+}
+async function loadFirmware(key) {
+  const fw = FIRMWARE[key];
+  const res = await fetch(fw.file, { cache: 'no-store' });
+  if (!res.ok) throw new Error('펌웨어 파일을 못 받았어요 (' + res.status + ')');
+  const buf = await res.arrayBuffer(), b = new Uint8Array(buf);
+  if (await sha256hex(buf) !== fw.sha256) throw new Error('펌웨어 파일이 손상됐어요 (SHA-256 불일치)');
+  if (String.fromCharCode(...b.slice(8, 12)) !== 'KNLT') throw new Error('Telink 펌웨어가 아니에요');
+  const size = b[0x18] | b[0x19] << 8 | b[0x1a] << 16 | b[0x1b] << 24;
+  if (size !== b.length) throw new Error('헤더 크기 불일치');
+  const crc = (b[b.length - 4] | b[b.length - 3] << 8 | b[b.length - 2] << 16 | b[b.length - 1] << 24) >>> 0;
+  if (telinkCrc32(b.subarray(0, b.length - 4)) !== crc) throw new Error('CRC 불일치');
+  return b;
+}
+
+// ---- Telink OTA (protocol as in pvvx TelinkOTA, MIT) ----
+function crc16modbus(b) {
+  let crc = 0xFFFF;
+  for (const x of b) { crc ^= x; for (let j = 0; j < 8; j++) crc = (crc & 1) ? (crc >>> 1) ^ 0xA001 : crc >>> 1; }
+  return crc;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const send = bytes => otaChar.writeValue(bytes);
+
+async function flash(fw) {
+  const padded = new Uint8Array(Math.ceil(fw.length / 16) * 16).fill(0xFF); padded.set(fw);
+  const blocks = padded.length / 16;
+  log(`파일 ${fw.length} bytes, 블록 ${blocks}`);
+  await sleep(500);
+  await send(new Uint8Array([0x00, 0xFF]));
+  await send(new Uint8Array([0x01, 0xFF]));
+  await sleep(300);
+  const t0 = performance.now();
+  for (let i = 0; i < blocks; i++) {
+    const pkt = new Uint8Array(20);
+    pkt[0] = i & 0xFF; pkt[1] = i >> 8;
+    pkt.set(padded.subarray(i * 16, i * 16 + 16), 2);
+    const c = crc16modbus(pkt.subarray(0, 18)); pkt[18] = c & 0xFF; pkt[19] = c >> 8;
+    await send(pkt);
+    if ((i + 1) % 8 === 0) await otaChar.readValue();      // flow control
+    if (i % 64 === 0 || i === blocks - 1) {
+      const p = Math.floor((i + 1) / blocks * 100);
+      $('prog').value = p; status(`업로드 중… ${p}%`);
+    }
+  }
+  const last = blocks - 1, inv = (~last) & 0xFFFF;
+  await send(new Uint8Array([0x02, 0xFF, last & 0xFF, last >> 8, inv & 0xFF, inv >> 8]));
+  log(`전송 완료 ${((performance.now() - t0) / 1000).toFixed(1)}초`);
+}
+
+$('btnFlash').addEventListener('click', async () => {
+  const key = document.querySelector('input[name=fw]:checked').value;
+  busy = true; refresh(); $('after').hidden = true; $('prog').hidden = false; $('prog').value = 0;
+  try {
+    status('펌웨어 확인 중…');
+    const fw = await loadFirmware(key);
+    log('펌웨어 검증 OK: ' + FIRMWARE[key].file);
+    await flash(fw);
+    $('prog').value = 100;
+    status('완료! 아래 순서대로 해주세요.', 'ok'); $('after').hidden = false;
+  } catch (e) {
+    status('실패: ' + (e.message || e) + ' — 기존 펌웨어는 그대로예요. 다시 연결해서 시도하세요.', 'err'); log(String(e));
+  }
+  busy = false; refresh();
+});
+refresh();
+</script>
+</body>
+</html>
