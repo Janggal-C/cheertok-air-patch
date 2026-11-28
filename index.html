@@ -131,10 +131,14 @@ $('btnConnect').addEventListener('click', async () => {
     otaChar = null; refresh(); $('devInfo').textContent = '';
     status('기기를 고르세요…');
     device = await navigator.bluetooth.requestDevice({
-      // original name, patched name, and Android-special mode name
-      filters: [{ name: 'CheerTok Air' }, { name: 'CheerTok Mod' }, { name: 'CheerTok Special' }],
+      // prefix match: the advertised name can carry trailing bytes, so exact-name filters miss it
+      filters: [{ namePrefix: 'CheerTok' }],
       optionalServices: [OTA_SERVICE, DIS_SERVICE],
     });
+    const nm = (device.name || '').trim();
+    if (/air\s*2|plus|pro/i.test(nm) || !/^CheerTok\s*(Air|Mod|Special)/i.test(nm)) {
+      status(`"${nm}"은(는) 지원하지 않는 기기예요. CheerTok Air(CHP03) 전용이에요.`, 'err'); device = null; refresh(); return;
+    }
     device.addEventListener('gattserverdisconnected', () => { log('연결 끊김'); otaChar = null; refresh(); });
     status('연결 중…'); log('연결: ' + device.name);
     const server = await device.gatt.connect();
