@@ -42,7 +42,7 @@
   #status.ok { color:var(--ok); } #status.err { color:var(--err); }
   ol { padding-left:20px; margin:6px 0 0; font-size:14px; }
   details { font-size:13px; color:var(--muted); margin-top:10px; }
-  #log { white-space:pre-wrap; font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; max-height:200px; overflow:auto; margin:6px 0 0; }
+  #log { white-space:pre-wrap; font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; height:220px; overflow:auto; margin:6px 0 0; padding:8px; border-radius:8px; background:#0e1116; color:#9fe8a8; }
   footer { color:var(--muted); font-size:12px; text-align:center; margin-top:20px; }
   a { color:var(--accent); }
 </style>
@@ -92,7 +92,7 @@
       <li>치어톡 <b>전원을 껐다 켜세요.</b></li>
       <li>폰 블루투스에서 다시 연결하세요.</li>
     </ol>
-    <details><summary>자세한 로그</summary><div id="log"></div></details>
+    <details open><summary>로그</summary><div id="log"></div></details>
   </section>
 
   <footer>
@@ -115,7 +115,15 @@ const FIRMWARE = {
 const $ = id => document.getElementById(id);
 let device = null, otaChar = null, busy = false;
 
-function log(msg) { const t = new Date().toLocaleTimeString(); $('log').textContent += `${t}  ${msg}\n`; $('log').scrollTop = 1e9; console.log(msg); }
+const LOG_MAX = 400;
+function log(msg, quiet) {
+  const el = $('log'), line = document.createElement('div');
+  line.textContent = quiet ? msg : `${new Date().toLocaleTimeString()}  ${msg}`;
+  el.appendChild(line);
+  while (el.childNodes.length > LOG_MAX) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+  if (!quiet) console.log(msg);
+}
 function status(msg, cls = '') { $('status').textContent = msg; $('status').className = cls; }
 function refresh() { $('btnFlash').disabled = busy || !otaChar || !$('agree').checked; $('btnConnect').disabled = busy; }
 
@@ -210,6 +218,7 @@ async function flash(fw) {
     pkt.set(padded.subarray(i * 16, i * 16 + 16), 2);
     const c = crc16modbus(pkt.subarray(0, 18)); pkt[18] = c & 0xFF; pkt[19] = c >> 8;
     await send(pkt);
+    log(`블록 ${String(i + 1).padStart(String(blocks).length, '0')}/${blocks}  0x${(i * 16).toString(16).padStart(5, '0')}  ✓`, true);
     if ((i + 1) % 8 === 0) await otaChar.readValue();      // flow control
     if (i % 64 === 0 || i === blocks - 1) {
       const p = Math.floor((i + 1) / blocks * 100);
